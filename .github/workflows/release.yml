@@ -20,16 +20,18 @@ jobs:
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         id: release
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
       # Pushes made with the default token don't trigger workflows, so the
       # release PR would get no CI checks. A workflow_dispatch does run, and
-      # its checks show on the PR.
+      # its checks show on the PR. When the release PR is unchanged,
+      # release-please still says prs_created but leaves `pr` empty, so the
+      # step checks `pr` too (CI already ran on that PR's last push).
       - name: Run CI on the release PR
-        if: steps.release.outputs.prs_created == 'true'
+        if: steps.release.outputs.prs_created == 'true' && steps.release.outputs.pr != ''
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
